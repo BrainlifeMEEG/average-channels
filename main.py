@@ -24,7 +24,6 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'brainlife_utils'))
 
 # Standard imports
-import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -53,21 +52,36 @@ require_config_keys(config, ['psd', 'new_name', 'channel_list'])
 fname = config['psd']
 new_name = config['new_name']
 channel_list1 = config['channel_list']
-channel_list = channel_list1.replace('[', '').replace(']', '').split(", ")
+channel_list = [c.strip() for c in channel_list1.replace('[', '').replace(']', '').split(',') if c.strip()]
+
+
+def fail(message):
+    """Write an error message to product.json and exit cleanly."""
+    items = []
+    add_info_to_product(items, message, 'error')
+    create_product_json(items)
+    sys.exit(1)
+
 
 # == LOAD DATA ==
 df_psd = pd.read_csv(fname, sep='\t')
+if 'channels' not in df_psd.columns:
+    fail("The PSD table has no 'channels' column")
 
 # Get only selected channels
 sel_data = df_psd[df_psd.channels.isin(channel_list)].copy()
 
-# Average channels
-avd_data = np.mean(sel_data, axis=0)
-std_data = np.std(sel_data, axis=0)
+# Channels averaged / requested but not found
+chin = sorted(set(sel_data.channels).intersection(set(channel_list)))
+chout = sorted(set(channel_list).difference(set(sel_data.channels)))
+if not chin:
+    fail(f"None of the requested channels was found in the PSD table: {', '.join(channel_list)}")
 
-# Channels averaged
-chin = list(set(sel_data.channels).intersection(set(channel_list)))
-chout = list(set(sel_data.channels).difference(set(channel_list)))
+# Average channels (the 'channels' column holds names, not PSD values)
+sel_values = sel_data.drop(columns='channels')
+avd_data = sel_values.mean(axis=0)
+std_data = sel_values.std(axis=0, ddof=0)
+
 print('- Channels averaged (', len(chin), '):', *chin, sep=' ')
 print('- Channels not found (', len(chout), '):', *chout, sep=' ')
 

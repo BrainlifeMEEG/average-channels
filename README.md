@@ -16,7 +16,7 @@
 
 > **Averages the PSD of selected channels from a PSD table and plots the averaged spectrum with its standard deviation across channels.**
 
-Reads a per-channel power spectral density table (a TSV with a `channels` column and one column per frequency), keeps the rows of the channels named in `channel_list`, and takes their mean (`numpy.mean`) and standard deviation (`numpy.std`) across channels at each frequency. Saves the mean spectrum as a one-row table whose channel is named `new_name`, and a PNG plot of the mean spectrum with a band of one standard deviation; `product.json` shows the plot. Use it to summarise a group of sensors in a single spectrum. It needs a PSD table of the `neuro/meeg/psd` datatype.
+Reads a per-channel power spectral density table (a TSV with a `channels` column and one column per frequency), keeps the rows of the channels named in `channel_list`, and takes their mean and population standard deviation (`ddof=0`) across channels at each frequency. Saves the mean spectrum as a one-row table whose channel is named `new_name`, and a PNG plot of the mean spectrum with a band of one standard deviation; `product.json` shows the plot. Use it to summarise a group of sensors in a single spectrum. It needs a PSD table of the `neuro/meeg/psd` datatype.
 
 | | |
 |---|---|
@@ -45,7 +45,7 @@ Reads a per-channel power spectral density table (a TSV with a `channels` column
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `new_name` | string | `required` | Name given to the averaged channel: it is the `channels` value of the single row of the output table. |
-| `channel_list` | string | `required` | Channels to average: their names separated by a comma and a space, e.g. `MEG2042, MEG2043`. Surrounding square brackets are removed. |
+| `channel_list` | string | `required` | Channels to average: their names separated by commas (spaces around a name are ignored), e.g. `MEG2042, MEG2043`. Surrounding square brackets are removed. |
 
 </details>
 
@@ -99,7 +99,7 @@ The input path is the config key `psd` (a PSD table in TSV format). All three ke
 | key | type | default | description |
 |---|---|---|---|
 | `new_name` | string | `required` | Name given to the averaged channel: it is the `channels` value of the single row of the output table. |
-| `channel_list` | string | `required` | Channels to average: their names separated by a comma and a space, e.g. `MEG2042, MEG2043`. Surrounding square brackets are removed. |
+| `channel_list` | string | `required` | Channels to average: their names separated by commas (spaces around a name are ignored), e.g. `MEG2042, MEG2043`. Surrounding square brackets are removed. |
 
 ## Technical Details
 
@@ -109,8 +109,7 @@ The input path is the config key `psd` (a PSD table in TSV format). All three ke
 
 ## Limitations
 
-- `channel_list` is split on a comma followed by a space: names separated by a comma alone are read as a single name.
-- Names in `channel_list` that are absent from the input table are ignored without a warning.
+- Names in `channel_list` that are absent from the input table are not averaged and are reported as a warning in `product.json`; if none of the names is in the table, the App stops with an error message in `product.json`.
 - The input table must have a `channels` column and numeric frequency column headers.
 
 ## Citing
